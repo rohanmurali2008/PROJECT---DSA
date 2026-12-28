@@ -1,0 +1,6 @@
+{
+  "name": "AlgoHarvest",
+  "description": "Web scraper and daily DSA practice studio organizing problems by topic and difficulty with MCQ, debugging, and live code editor modes plus progress analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

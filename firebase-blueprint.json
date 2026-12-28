@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile & Progress Summary",
+      "description": "Owner-isolated profile tracking daily goals, streak metrics, and lifetime DSA practice totals.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dailyGoal": {
+          "type": "number",
+          "description": "Daily solved problem target (1-50)."
+        },
+        "targetDifficulty": {
+          "type": "string",
+          "enum": ["all", "easy", "medium", "hard"]
+        },
+        "streakCount": {
+          "type": "number"
+        },
+        "longestStreak": {
+          "type": "number"
+        },
+        "lastPracticeDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "totalSolved": {
+          "type": "number"
+        },
+        "totalAttempted": {
+          "type": "number"
+        },
+        "totalTimeSec": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "dailyGoal",
+        "targetDifficulty",
+        "streakCount",
+        "longestStreak",
+        "lastPracticeDate",
+        "totalSolved",
+        "totalAttempted",
+        "totalTimeSec",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Attempt": {
+      "title": "Practice Submission Attempt",
+      "description": "Immutable record of a user submitting an MCQ, debugging fix, or full code solution.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "problemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "problemTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "format": {
+          "type": "string",
+          "enum": ["mcq", "debug", "code"]
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "timeSpentSec": {
+          "type": "number"
+        },
+        "testsPassed": {
+          "type": "number"
+        },
+        "testsTotal": {
+          "type": "number"
+        },
+        "codeSnippet": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "problemId",
+        "problemTitle",
+        "topic",
+        "difficulty",
+        "format",
+        "passed",
+        "timeSpentSec",
+        "testsPassed",
+        "testsTotal",
+        "codeSnippet",
+        "createdAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "Daily Practice Rollup",
+      "description": "Compact per-day aggregated counts for heatmaps and velocity analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "solvedCount": {
+          "type": "number"
+        },
+        "attemptedCount": {
+          "type": "number"
+        },
+        "mcqSolved": {
+          "type": "number"
+        },
+        "debugSolved": {
+          "type": "number"
+        },
+        "codeSolved": {
+          "type": "number"
+        },
+        "timeSpentSec": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "solvedCount",
+        "attemptedCount",
+        "mcqSolved",
+        "debugSolved",
+        "codeSolved",
+        "timeSpentSec",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmarked Problem",
+      "description": "A DSA problem saved by the user for later review.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "problemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "format": {
+          "type": "string",
+          "enum": ["mcq", "debug", "code"]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "problemId",
+        "title",
+        "topic",
+        "difficulty",
+        "format",
+        "source",
+        "externalUrl",
+        "createdAt"
+      ]
+    },
+    "ScrapeSnapshot": {
+      "title": "Scraper Extraction Run",
+      "description": "Summary record of a completed web scraper extraction or dataset import.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["codeforces", "atcoder", "custom_url", "file_upload", "variant_index"]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fetchedCount": {
+          "type": "number"
+        },
+        "topicsCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "source",
+        "label",
+        "fetchedCount",
+        "topicsCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated profile and cumulative practice progress stats."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/Attempt" },
+      "description": "Immutable submission logs per user."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Compact daily rollup documents for activity heatmaps and charts."
+    },
+    "/users/{userId}/bookmarks/{problemId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User bookmarked DSA problems."
+    },
+    "/users/{userId}/scrapeConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/ScrapeSnapshot" },
+      "description": "Saved scraper extraction run summaries per user."
+    }
+  }
+}

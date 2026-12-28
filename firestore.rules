@@ -1,0 +1,308 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.dailyGoal is int
+        && data.dailyGoal >= 1
+        && data.dailyGoal <= 50
+        && data.targetDifficulty is string
+        && data.targetDifficulty in ['all', 'easy', 'medium', 'hard']
+        && data.streakCount is int
+        && data.streakCount >= 0
+        && data.streakCount <= 10000
+        && data.longestStreak is int
+        && data.longestStreak >= 0
+        && data.longestStreak <= 10000
+        && data.lastPracticeDate is string
+        && data.lastPracticeDate.size() <= 10
+        && data.lastPracticeDate.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$')
+        && data.totalSolved is int
+        && data.totalSolved >= 0
+        && data.totalSolved <= 1000000
+        && data.totalAttempted is int
+        && data.totalAttempted >= 0
+        && data.totalAttempted <= 1000000
+        && data.totalTimeSec is int
+        && data.totalTimeSec >= 0
+        && data.totalTimeSec <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttempt(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.problemId is string
+        && data.problemId.size() >= 1
+        && data.problemId.size() <= 120
+        && data.problemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.problemTitle is string
+        && data.problemTitle.size() >= 1
+        && data.problemTitle.size() <= 160
+        && data.topic is string
+        && data.topic.size() >= 1
+        && data.topic.size() <= 60
+        && data.difficulty is string
+        && data.difficulty in ['easy', 'medium', 'hard']
+        && data.format is string
+        && data.format in ['mcq', 'debug', 'code']
+        && data.passed is bool
+        && data.timeSpentSec is int
+        && data.timeSpentSec >= 0
+        && data.timeSpentSec <= 86400
+        && data.testsPassed is int
+        && data.testsPassed >= 0
+        && data.testsPassed <= 200
+        && data.testsTotal is int
+        && data.testsTotal >= 0
+        && data.testsTotal <= 200
+        && data.codeSnippet is string
+        && data.codeSnippet.size() <= 20000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateKey) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.dateKey is string
+        && data.dateKey == dateKey
+        && isValidDateKey(data.dateKey)
+        && data.solvedCount is int
+        && data.solvedCount >= 0
+        && data.solvedCount <= 1000
+        && data.attemptedCount is int
+        && data.attemptedCount >= 0
+        && data.attemptedCount <= 5000
+        && data.mcqSolved is int
+        && data.mcqSolved >= 0
+        && data.mcqSolved <= 1000
+        && data.debugSolved is int
+        && data.debugSolved >= 0
+        && data.debugSolved <= 1000
+        && data.codeSolved is int
+        && data.codeSolved >= 0
+        && data.codeSolved <= 1000
+        && data.timeSpentSec is int
+        && data.timeSpentSec >= 0
+        && data.timeSpentSec <= 86400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, problemId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.problemId is string
+        && data.problemId == problemId
+        && data.problemId.size() >= 1
+        && data.problemId.size() <= 120
+        && data.problemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.topic is string
+        && data.topic.size() >= 1
+        && data.topic.size() <= 60
+        && data.difficulty is string
+        && data.difficulty in ['easy', 'medium', 'hard']
+        && data.format is string
+        && data.format in ['mcq', 'debug', 'code']
+        && data.source is string
+        && data.source.size() >= 1
+        && data.source.size() <= 40
+        && data.externalUrl is string
+        && data.externalUrl.size() <= 500
+        && data.externalUrl.matches('^(|https://.+)$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidScrapeSnapshot(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.source is string
+        && data.source in ['codeforces', 'atcoder', 'custom_url', 'file_upload', 'variant_index']
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 120
+        && data.fetchedCount is int
+        && data.fetchedCount >= 0
+        && data.fetchedCount <= 100000
+        && data.topicsCount is int
+        && data.topicsCount >= 0
+        && data.topicsCount <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // Owner-isolated user profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'uid', 'displayName', 'dailyGoal', 'targetDifficulty',
+          'streakCount', 'longestStreak', 'lastPracticeDate',
+          'totalSolved', 'totalAttempted', 'totalTimeSec',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'displayName', 'dailyGoal', 'targetDifficulty',
+          'streakCount', 'longestStreak', 'lastPracticeDate',
+          'totalSolved', 'totalAttempted', 'totalTimeSec',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailyGoal', 'targetDifficulty', 'displayName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'streakCount', 'longestStreak', 'lastPracticeDate',
+            'totalSolved', 'totalAttempted', 'totalTimeSec', 'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Immutable attempt logs
+      match /attempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && incoming().keys().hasAll([
+            'ownerId', 'problemId', 'problemTitle', 'topic', 'difficulty',
+            'format', 'passed', 'timeSpentSec', 'testsPassed', 'testsTotal',
+            'codeSnippet', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'problemId', 'problemTitle', 'topic', 'difficulty',
+            'format', 'passed', 'timeSpentSec', 'testsPassed', 'testsTotal',
+            'codeSnippet', 'createdAt'
+          ])
+          && isValidAttempt(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+      }
+
+      // Daily practice rollups
+      match /dailyLogs/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && incoming().keys().hasAll([
+            'ownerId', 'dateKey', 'solvedCount', 'attemptedCount',
+            'mcqSolved', 'debugSolved', 'codeSolved', 'timeSpentSec', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'dateKey', 'solvedCount', 'attemptedCount',
+            'mcqSolved', 'debugSolved', 'codeSolved', 'timeSpentSec', 'updatedAt'
+          ])
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'solvedCount', 'attemptedCount', 'mcqSolved', 'debugSolved',
+            'codeSolved', 'timeSpentSec', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+      }
+
+      // Bookmarks
+      match /bookmarks/{problemId} {
+        allow get: if isValidId(userId) && isValidId(problemId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(problemId)
+          && incoming().keys().hasAll([
+            'ownerId', 'problemId', 'title', 'topic', 'difficulty',
+            'format', 'source', 'externalUrl', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'problemId', 'title', 'topic', 'difficulty',
+            'format', 'source', 'externalUrl', 'createdAt'
+          ])
+          && isValidBookmark(incoming(), userId, problemId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(problemId);
+      }
+
+      // Saved scraper extraction runs
+      match /scrapeConfigs/{configId} {
+        allow get: if isValidId(userId) && isValidId(configId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(configId)
+          && incoming().keys().hasAll([
+            'ownerId', 'source', 'label', 'fetchedCount', 'topicsCount', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'source', 'label', 'fetchedCount', 'topicsCount', 'createdAt'
+          ])
+          && isValidScrapeSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(configId);
+      }
+    }
+  }
+}
